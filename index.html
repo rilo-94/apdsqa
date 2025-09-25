@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>STOCK BARANG APD SQA REGULER</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            max-width: 700px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        label {
+            display: block;
+            margin-top: 15px;
+        }
+        input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            box-sizing: border-box;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+        }
+        th, td {
+            border: 1px solid #aaa;
+            padding: 8px;
+            text-align: center;
+        }
+        th {
+            background-color: #eee;
+        }
+        .notice {
+            color: red;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+        button {
+            margin-top: 20px;
+            padding: 10px 15px;
+            cursor: pointer;
+        }
+        .success {
+            color: green;
+            margin-top: 15px;
+        }
+        #stockSummary {
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    <h1>STOCK BARANG APD SQA REGULER</h1>
+
+    <form id="stockForm">
+        <label for="userName">Nama User:</label>
+        <input type="text" id="userName" required />
+
+        <label for="idCard">No ID Card:</label>
+        <input type="text" id="idCard" required />
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Barang</th>
+                    <th>Stok Tersedia</th>
+                    <th>Jumlah Pengambilan</th>
+                    <th>Alasan (Jika Melebihi Limit)</th>
+                </tr>
+            </thead>
+            <tbody id="itemsBody">
+                <!-- Barang akan dimasukkan JS -->
+            </tbody>
+        </table>
+
+        <button type="submit">Ambil Barang</button>
+    </form>
+
+    <div id="message"></div>
+
+    <!-- Tabel Ringkasan Stock & Limit -->
+    <div id="stockSummary">
+        <h2>Ringkasan Stock Barang & Batas Maksimal Pengambilan</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nama Barang</th>
+                    <th>Jumlah Stock</th>
+                    <th>Batas Maksimal Pengambilan</th>
+                </tr>
+            </thead>
+            <tbody id="summaryBody">
+                <!-- Isi akan diupdate JS -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const stockData = {
+            "Sarung Tangan": 10,
+            "Pelindung Nadi": 8,
+            "Majun": 15,
+            "Kanebo": 12,
+        };
+
+        const limitItems = ["Sarung Tangan", "Pelindung Nadi", "Majun", "Kanebo"];
+        const limitPerItem = 2;
+
+        const itemsBody = document.getElementById('itemsBody');
+        const messageDiv = document.getElementById('message');
+        const summaryBody = document.getElementById('summaryBody');
+
+        function renderItems() {
+            itemsBody.innerHTML = '';
+            for (const [item, stock] of Object.entries(stockData)) {
+                const tr = document.createElement('tr');
+
+                const tdName = document.createElement('td');
+                tdName.textContent = item;
+                tr.appendChild(tdName);
+
+                const tdStock = document.createElement('td');
+                tdStock.textContent = stock;
+                tdStock.id = `stock-${item.replace(/\s+/g, '-')}`;
+                tr.appendChild(tdStock);
+
+                const tdInput = document.createElement('td');
+                const inputNum = document.createElement('input');
+                inputNum.type = 'number';
+                inputNum.min = 0;
+                inputNum.max = stock;
+                inputNum.value = 0;
+                inputNum.id = `take-${item.replace(/\s+/g, '-')}`;
+                inputNum.dataset.item = item;
+                inputNum.style.width = '60px';
+                tdInput.appendChild(inputNum);
+                tr.appendChild(tdInput);
+
+                const tdNote = document.createElement('td');
+                const textareaNote = document.createElement('textarea');
+                textareaNote.rows = 2;
+                textareaNote.cols = 20;
+                textareaNote.placeholder = 'Isi alasan jika melebihi limit';
+                textareaNote.id = `note-${item.replace(/\s+/g, '-')}`;
+                tdNote.appendChild(textareaNote);
+                tr.appendChild(tdNote);
+
+                itemsBody.appendChild(tr);
+            }
+        }
+
+        // Render tabel ringkasan stock & limit
+        function renderSummary() {
+            summaryBody.innerHTML = '';
+            for (const [item, stock] of Object.entries(stockData)) {
+                const tr = document.createElement('tr');
+
+                const tdName = document.createElement('td');
+                tdName.textContent = item;
+                tr.appendChild(tdName);
+
+                const tdStock = document.createElement('td');
+                tdStock.textContent = stock;
+                tr.appendChild(tdStock);
+
+                const tdLimit = document.createElement('td');
+                if (limitItems.includes(item)) {
+                    tdLimit.textContent = limitPerItem + ' pcs';
+                } else {
+                    tdLimit.textContent = '-';
+                }
+                tr.appendChild(tdLimit);
+
+                summaryBody.appendChild(tr);
+            }
+        }
+
+        renderItems();
+        renderSummary();
+
+        document.getElementById('stockForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            messageDiv.textContent = '';
+            messageDiv.className = '';
+
+            const userName = document.getElementById('userName').value.trim();
+            const idCard = document.getElementById('idCard').value.trim();
+
+            if (!userName || !idCard) {
+                messageDiv.textContent = 'Mohon isi nama user dan no ID card.';
+                messageDiv.className = 'notice';
+                return;
+            }
+
+            const takenItems = {};
+            let isValid = true;
+            let errorMsg = '';
+
+            for (const item of Object.keys(stockData)) {
+                const inputNum = document.getElementById(`take-${item.replace(/\s+/g, '-')}`);
+                const note = document.getElementById(`note-${item.replace(/\s+/g, '-')}`).value.trim();
+                let qty = parseInt(inputNum.value);
+
+                if (isNaN(qty) || qty < 0) {
+                    qty = 0;
+                }
+
+                if (qty > stockData[item]) {
+                    isValid = false;
+                    errorMsg = `Stok ${item} tidak cukup. Tersisa: ${stockData[item]} pcs.`;
+                    break;
+                }
+
+                if (limitItems.includes(item) && qty > limitPerItem) {
+                    if (!note) {
+                        isValid = false;
+                        errorMsg = `Pengambilan ${item} maksimal ${limitPerItem} pcs tanpa alasan. Mohon isi alasan jika ingin mengambil lebih.`;
+                        break;
+                    }
+                }
+
+                takenItems[item] = qty;
+            }
+
+            if (!isValid) {
+                messageDiv.textContent = errorMsg;
+                messageDiv.className = 'notice';
+                return;
+            }
+
+            for (const [item, qty] of Object.entries(takenItems)) {
+                stockData[item] -= qty;
+                document.getElementById(`stock-${item.replace(/\s+/g, '-')}`).textContent = stockData[item];
+                document.getElementById(`take-${item.replace(/\s+/g, '-')}`).max = stockData[item];
+                document.getElementById(`take-${item.replace(/\s+/g, '-')}`).value = 0;
+                document.getElementById(`note-${item.replace(/\s+/g, '-')}`).value = '';
+            }
+
+            renderSummary();
+
+            messageDiv.textContent = `Barang berhasil diambil oleh ${userName} (ID: ${idCard}). Terima kasih.`;
+            messageDiv.className = 'success';
+        });
+    </script>
+</body>
+</html>
